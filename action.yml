@@ -1,0 +1,63 @@
+name: VisionHammer CodeScan
+description: Scan the commit being built with VisionHammer CodeScan, write SARIF and a summary, and gate the merge on new findings.
+author: VisionHammer
+branding:
+  icon: shield
+  color: orange
+inputs:
+  token:
+    description: CI token (vhci_...). Leave empty to use GitHub OIDC (needs "permissions id-token write").
+    required: false
+  fail-on:
+    description: "Gate policy: never | new-critical | new-high | any-critical"
+    required: false
+    default: new-critical
+  timeout:
+    description: Minutes to wait for the scan.
+    required: false
+    default: "15"
+  no-wait:
+    description: Start the scan and do not wait (always exits 0).
+    required: false
+    default: "false"
+  fail-on-error:
+    description: Fail the step when the platform cannot scan (default is a warning).
+    required: false
+    default: "false"
+  sarif:
+    description: Where to write the SARIF file.
+    required: false
+    default: codescan.sarif
+  summary:
+    description: Where to write the markdown summary.
+    required: false
+    default: codescan-summary.md
+  api:
+    description: VisionHammer API base URL.
+    required: false
+    default: https://api.visionhammer.io
+  repo:
+    description: Override the repository (owner/name).
+    required: false
+  branch:
+    description: Override the branch.
+    required: false
+  sha:
+    description: Override the commit SHA.
+    required: false
+  pr:
+    description: Override the pull request number.
+    required: false
+  base-branch:
+    description: Override the pull request base branch.
+    required: false
+outputs:
+  run-id:
+    description: The CodeScan run id.
+  gate:
+    description: "Gate result: pass | warn | fail"
+  sarif-file:
+    description: Path of the SARIF file written.
+runs:
+  using: node20
+  main: vh-codescan.mjs

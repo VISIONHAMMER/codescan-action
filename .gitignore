@@ -1,0 +1,3 @@
+node_modules/
+codescan.sarif
+codescan-summary.md
