@@ -28,6 +28,18 @@ const FLAGS = {
 };
 const SWITCHES = { '--no-wait': 'noWait', '--fail-on-error': 'failOnError' };
 
+/**
+ * VHB-042: the --api value parsed as a URL. https is always accepted; plain http only when the
+ * EXACT hostname is localhost or 127.0.0.1 (a prefix match let http://localhost.evil.example
+ * through, sending the CI token in clear text to a remote host).
+ */
+export function isAllowedApiUrl(api) {
+  let url;
+  try { url = new URL(api); } catch { return false; }
+  if (url.protocol === 'https:') return true;
+  return url.protocol === 'http:' && (url.hostname === 'localhost' || url.hostname === '127.0.0.1');
+}
+
 /** Flags first, then VH_CODESCAN_* env, then defaults. */
 export function parseOptions(argv, env) {
   const o = {};
@@ -56,7 +68,7 @@ export function parseOptions(argv, env) {
   };
   if (!FAIL_ON.includes(opts.failOn)) throw new ConfigError(`--fail-on must be one of ${FAIL_ON.join(', ')}`);
   if (!Number.isFinite(opts.timeoutMinutes) || opts.timeoutMinutes <= 0) throw new ConfigError('--timeout must be a positive number of minutes');
-  if (!/^https:\/\/|^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?/.test(opts.api)) throw new ConfigError('--api must be https');
+  if (!isAllowedApiUrl(opts.api)) throw new ConfigError('--api must be https');
   return opts;
 }
 

@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  parseOptions, detectContext, buildRequest, exitCodeFor, credential, run, actionArgv, ConfigError,
+  parseOptions, detectContext, buildRequest, exitCodeFor, credential, run, actionArgv, ConfigError, isAllowedApiUrl,
 } from '../vh-codescan.mjs';
 
 const SHA = '0123456789abcdef0123456789abcdef01234567';
@@ -49,6 +49,20 @@ test('options: flags beat env beat defaults; bad values are config errors', () =
   assert.throws(() => parseOptions(['--fail-on', 'sometimes'], {}), ConfigError);
   assert.throws(() => parseOptions(['--bogus'], {}), ConfigError);
   assert.throws(() => parseOptions(['--api', 'http://evil.example'], {}), ConfigError);
+});
+
+test('options: --api http only for the exact local hostname (VHB-042)', () => {
+  for (const ok of ['https://api.visionhammer.io', 'https://x.example:8443/base', 'http://localhost', 'http://localhost:8080',
+    'http://127.0.0.1:9000/api']) {
+    assert.equal(isAllowedApiUrl(ok), true, ok);
+    assert.equal(parseOptions(['--api', ok], {}).api, ok.replace(/\/+$/, ''));
+  }
+  for (const bad of ['http://localhost.evil.example', 'http://127.0.0.1.evil.example', 'http://localhost@evil.example',
+    'http://localhostevil.example:80', 'http://evil.example/localhost', 'ftp://localhost', 'localhost:8080', 'not a url', '']) {
+    assert.equal(isAllowedApiUrl(bad), false, bad);
+  }
+  assert.throws(() => parseOptions(['--api', 'http://localhost.evil.example'], {}), ConfigError);
+  assert.throws(() => parseOptions([], { VH_CODESCAN_API: 'http://localhost@evil.example' }), ConfigError);
 });
 
 test('request: overrides win and the body is well formed', () => {
